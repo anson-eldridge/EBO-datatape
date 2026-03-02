@@ -309,4 +309,5 @@ function ficoCell(v){const n=parseNum(v);if(!n)return'—';let cls='pill-green';
 function cltvCell(v){const n=parseNum(v);if(!n)return'—';const pct=n>1?n:n*100;let cls='pill-ltv-low';if(pct>90)cls='pill-ltv-high';else if(pct>80)cls='pill-ltv-mid';return`<span class="pill ${cls}">${pct.toFixed(1)}%</span>`;}
 </script>
 </body>
+
 </html>
