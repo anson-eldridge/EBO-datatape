@@ -10,43 +10,97 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap');
 *{margin:0;padding:0;box-sizing:border-box;}
-body{background:#f4f6f9;font-family:'DM Sans',sans-serif;color:#1a2a3a;min-height:100vh;}
-#upload-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#0f1f35 0%,#1a3a5c 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity 0.4s;}
+body{background:#f4f6f9;font-family:'DM Sans',sans-serif;color:#1a2a3a;min-height:100vh;overflow:hidden;}
+
+/* ── UPLOAD OVERLAY ─────────────────────────────── */
+#upload-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#0E2841 0%,#1a3a5c 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity 0.4s;}
 #upload-overlay.hidden{opacity:0;pointer-events:none;}
+.upload-logo{margin-bottom:36px;}
+.upload-logo svg{width:280px;height:auto;}
 .upload-card{background:rgba(255,255,255,0.06);border:2px dashed rgba(255,255,255,0.25);border-radius:20px;padding:56px 72px;text-align:center;cursor:pointer;transition:background 0.2s,border-color 0.2s;max-width:480px;}
 .upload-card:hover,.upload-card.drag-over{background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.55);}
 .upload-icon{font-size:48px;margin-bottom:16px;}
 .upload-title{font-size:22px;font-weight:700;color:#fff;margin-bottom:8px;}
 .upload-sub{font-size:14px;color:rgba(255,255,255,0.55);margin-bottom:24px;}
-.upload-btn{background:#2d6fc4;color:#fff;border:none;padding:12px 32px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:background 0.2s;}
-.upload-btn:hover{background:#3a82e0;}
+.upload-btn{background:#0295FF;color:#fff;border:none;padding:12px 32px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:background 0.2s;}
+.upload-btn:hover{background:#3aadff;}
 #file-input{display:none;}
+
+/* ── LAYOUT ─────────────────────────────────────── */
 #main{display:flex;height:100vh;overflow:hidden;}
-#map-panel{flex:1;display:flex;flex-direction:column;padding:28px 32px 20px;min-width:0;overflow:hidden;}
-.map-header{margin-bottom:14px;}
+
+/* ── MAP PANEL ──────────────────────────────────── */
+#map-panel{position:relative;flex:1;display:flex;flex-direction:column;padding:28px 32px 20px;min-width:0;overflow:hidden;transition:flex 0.45s cubic-bezier(0.4,0,0.2,1);}
+.map-header{margin-bottom:14px;display:flex;align-items:flex-start;justify-content:space-between;}
+.map-header-left{}
 .map-header h1{font-size:18px;font-weight:700;color:#172e4d;letter-spacing:0.7px;text-transform:uppercase;}
 .map-header .sub{font-size:11.5px;color:#7d93aa;margin-top:2px;}
-#map-svg{display:block;width:100%;flex:1;min-height:0;}
+
+/* breadcrumb */
+#state-breadcrumb{display:none;align-items:center;gap:8px;background:rgba(45,111,196,0.08);border:1px solid rgba(45,111,196,0.2);border-radius:20px;padding:5px 12px 5px 6px;font-size:12px;color:#5a7090;}
+#state-breadcrumb.visible{display:flex;}
+.bc-back{background:#0295FF;border:none;color:#fff;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;transition:background 0.15s;}
+.bc-back:hover{background:#3aadff;}
+.bc-state{font-weight:600;color:#172e4d;}
+
+#map-svg{display:block;width:100%;flex:1;min-height:0;overflow:visible;}
+
+/* legend */
 .legend-wrap{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;flex-shrink:0;}
 .legend-bar{display:flex;height:11px;border-radius:2px;overflow:hidden;width:260px;border:1px solid #d0d8e0;}
 .legend-bar .swatch{flex:1;}
 .legend-label{font-size:11px;color:#7d93aa;font-weight:500;min-width:48px;}
 .legend-label.right{text-align:right;}
 .click-hint{text-align:center;font-size:11px;color:#a0b0c0;margin-top:6px;letter-spacing:0.3px;flex-shrink:0;}
-.click-hint span{color:#2d6fc4;font-weight:600;}
-.state-path{stroke:#ffffff;stroke-width:1;cursor:pointer;transition:stroke 0.15s,stroke-width 0.15s,opacity 0.15s;}
+.click-hint span{color:#0295FF;font-weight:600;}
+
+/* marker FICO legend */
+#marker-legend{display:none;align-items:center;justify-content:center;gap:14px;margin-top:8px;flex-shrink:0;flex-wrap:wrap;}
+#marker-legend.visible{display:flex;}
+.ml-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#7d93aa;}
+.ml-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(0,0,0,0.1);flex-shrink:0;}
+
+/* geocode progress bar */
+#geocode-bar{display:none;height:3px;background:#e0e5ea;position:absolute;bottom:0;left:0;right:0;overflow:hidden;z-index:10;border-radius:0 0 0 0;}
+#geocode-bar.visible{display:block;}
+#geocode-fill{height:100%;background:linear-gradient(90deg,#0295FF,#F0B250);width:0%;transition:width 0.3s;}
+
+/* ── STATE PATHS ────────────────────────────────── */
+.state-path{stroke:#ffffff;stroke-width:1;cursor:pointer;transition:stroke 0.15s,stroke-width 0.15s,opacity 0.5s;}
 .state-path:hover{stroke:#172e4d;stroke-width:2;}
-.state-path.active{stroke:#f0a500;stroke-width:2.5;}
-.state-path.dimmed{opacity:0.4;}
+.state-path.active{stroke:#F0B250;stroke-width:2.5;filter:drop-shadow(0 0 3px rgba(240,178,80,0.4));}
+.state-path.active:hover{stroke:#F0B250;}
+.state-path.dimmed{opacity:0.18;cursor:default;}
 .state-label{font-family:'DM Sans',sans-serif;font-size:8.5px;font-weight:700;fill:rgba(255,255,255,0.95);pointer-events:none;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:rgba(23,46,77,0.45);stroke-width:2.5px;stroke-linejoin:round;}
 .state-label.dark-text{fill:rgba(23,46,77,0.75);stroke:rgba(255,255,255,0.5);}
-.tooltip{position:fixed;background:rgba(23,46,77,0.97);border:1px solid #2d4c6b;border-radius:8px;padding:10px 14px;font-size:12px;pointer-events:none;opacity:0;transition:opacity 0.1s;z-index:500;box-shadow:0 8px 28px rgba(0,0,0,0.3);color:#e0e5e8;}
+.state-label.dimmed{fill:rgba(23,46,77,0.2);stroke:none;}
+
+/* ── LOAN MARKERS ───────────────────────────────── */
+.loan-marker{cursor:pointer;transition:r 0.15s,opacity 0.3s;}
+.loan-marker:hover{filter:brightness(1.15);}
+.marker-ring{fill:none;stroke-width:0.8;opacity:0.6;pointer-events:none;}
+
+/* ── TOOLTIPS ───────────────────────────────────── */
+.tooltip{position:fixed;background:rgba(14,40,65,0.97);border:1px solid #2d4c6b;border-radius:8px;padding:10px 14px;font-size:12px;pointer-events:none;opacity:0;transition:opacity 0.1s;z-index:500;box-shadow:0 8px 28px rgba(0,0,0,0.3);color:#e0e5e8;}
+.tooltip.show{opacity:1;}
 .tt-state{font-weight:700;font-size:13px;color:#fff;margin-bottom:5px;border-bottom:1px solid #3a6090;padding-bottom:4px;}
 .tt-row{display:flex;justify-content:space-between;gap:22px;color:#a4b8cc;line-height:1.7;font-size:11.5px;}
 .tt-val{font-weight:600;color:#e0e8f0;}
+
+/* marker tooltip */
+#mtt{position:fixed;background:rgba(14,40,65,0.97);border:1px solid #2d4c6b;border-radius:10px;padding:11px 14px;font-size:11px;pointer-events:none;opacity:0;transition:opacity 0.1s;z-index:800;box-shadow:0 12px 36px rgba(0,0,0,0.4);min-width:180px;max-width:260px;color:#e0e5e8;}
+#mtt.show{opacity:1;}
+.mtt-city{font-weight:700;font-size:13px;color:#fff;margin-bottom:7px;border-bottom:1px solid #3a6090;padding-bottom:5px;}
+.mtt-row{display:flex;justify-content:space-between;gap:18px;color:#a4b8cc;line-height:1.7;font-size:10.5px;}
+.mtt-val{font-weight:600;color:#e0e8f0;}
+.mtt-loans{margin-top:7px;padding-top:6px;border-top:1px solid #2d4c6b;font-size:10px;color:#a4b8cc;}
+.mtt-loan-line{line-height:1.8;color:#c0d0e0;}
+.mtt-more{font-size:9.5px;color:#7d93aa;margin-top:3px;font-style:italic;}
+
+/* ── DETAIL PANEL ───────────────────────────────── */
 #detail-panel{width:0;overflow:hidden;background:#ffffff;border-left:1px solid #dce3ea;display:flex;flex-direction:column;transition:width 0.35s cubic-bezier(0.4,0,0.2,1);box-shadow:-4px 0 24px rgba(0,0,0,0.08);}
 #detail-panel.open{width:760px;}
-.dp-header{background:linear-gradient(135deg,#172e4d 0%,#1e3d5c 100%);padding:20px 24px 16px;flex-shrink:0;}
+.dp-header{background:linear-gradient(135deg,#0E2841 0%,#1a3a5c 100%);padding:20px 24px 16px;flex-shrink:0;}
 .dp-title{font-size:16px;font-weight:700;color:#fff;display:flex;align-items:center;gap:10px;}
 .dp-close{margin-left:auto;background:rgba(255,255,255,0.12);border:none;color:#fff;width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background 0.15s;}
 .dp-close:hover{background:rgba(255,255,255,0.22);}
@@ -56,14 +110,15 @@ body{background:#f4f6f9;font-family:'DM Sans',sans-serif;color:#1a2a3a;min-heigh
 .dp-stat .lbl{font-size:10px;color:rgba(255,255,255,0.6);margin-top:1px;text-transform:uppercase;letter-spacing:0.5px;}
 .dp-controls{padding:12px 16px;border-bottom:1px solid #edf0f4;display:flex;gap:10px;align-items:center;flex-shrink:0;background:#f9fafb;}
 .dp-search{flex:1;padding:7px 12px;border:1px solid #d0d8e2;border-radius:6px;font-size:12px;font-family:inherit;background:#fff;color:#1a2a3a;outline:none;}
-.dp-search:focus{border-color:#2d6fc4;}
+.dp-search:focus{border-color:#0295FF;}
 .sort-label{font-size:11px;color:#7d93aa;white-space:nowrap;}
 .sort-select{padding:7px 10px;border:1px solid #d0d8e2;border-radius:6px;font-size:12px;font-family:inherit;background:#fff;color:#1a2a3a;cursor:pointer;outline:none;}
 .table-wrap{flex:1;overflow:auto;}
 table{width:100%;border-collapse:collapse;font-size:11.5px;}
 thead th{background:#f0f3f7;color:#5a7090;font-weight:600;padding:9px 10px;text-align:left;border-bottom:2px solid #dce3ea;white-space:nowrap;position:sticky;top:0;z-index:10;}
-tbody tr{border-bottom:1px solid #edf0f4;transition:background 0.1s;}
+tbody tr{border-bottom:1px solid #edf0f4;transition:background 0.1s;cursor:pointer;}
 tbody tr:hover{background:#f5f8fd;}
+tbody tr.pinged{background:#fef9e6;}
 tbody td{padding:7px 10px;color:#2a3d52;vertical-align:middle;}
 tbody td:first-child{font-weight:600;color:#172e4d;}
 .pill{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10.5px;font-weight:600;}
@@ -82,7 +137,11 @@ tbody td:first-child{font-weight:600;color:#172e4d;}
 </head>
 <body>
 
+<!-- UPLOAD -->
 <div id="upload-overlay">
+  <div class="upload-logo">
+    <svg viewBox="0 0 420 87.51" xmlns="http://www.w3.org/2000/svg" overflow="hidden"><path d="M142.71 44.98 161.87 44.98 161.87 39.78 142.71 39.78 142.71 30.38 162.32 30.38 162.32 25.17 137.16 25.17 137.16 59.89 162.42 59.89 162.42 54.69 142.71 54.69 142.71 44.98Z" fill="#FFFFFF"/><path d="M400.29 54.69 400.29 44.98 419.45 44.98 419.45 39.78 400.29 39.78 400.29 30.38 419.9 30.38 419.9 25.17 394.74 25.17 394.74 59.89 420 59.89 420 54.69 400.29 54.69Z" fill="#FFFFFF"/><path d="M180.83 25.17 175.27 25.17 175.27 59.89 198.59 59.89 198.59 54.64 180.83 54.64 180.83 25.17Z" fill="#FFFFFF"/><path d="M220.07 25.17 207.21 25.17 207.21 59.89 219.27 59.89C229.93 59.89 238.53 53.69 238.53 42.43 238.53 31.17 230.38 25.17 220.07 25.17ZM219.31 54.64 212.76 54.64 212.76 30.48 219.56 30.48C227.16 30.48 232.82 34.43 232.82 42.44 232.82 50.45 227.02 54.65 219.31 54.65Z" fill="#FFFFFF"/><path d="M322.86 25.17 310 25.17 310 59.89 322.06 59.89C332.72 59.89 341.32 53.69 341.32 42.43 341.32 31.17 333.17 25.17 322.86 25.17ZM322.11 54.64 315.56 54.64 315.56 30.48 322.36 30.48C329.96 30.48 335.62 34.43 335.62 42.44 335.62 50.45 329.82 54.65 322.11 54.65Z" fill="#FFFFFF"/><rect x="290.29" y="25.17" width="5.55" height="34.72" fill="#FFFFFF"/><path d="M365.43 40.68 365.43 45.83 378.03 45.83C378.08 46.08 378.08 46.33 378.08 46.58 378.08 52.98 372.13 55.29 367.13 55.29 360.93 55.29 354.98 51.44 355.08 42.78 355.18 34.57 360.93 30.07 368.49 30.07 372.74 30.07 377.14 31.37 380.5 33.97L380.5 28.02C377.9 25.97 373.25 24.57 368.14 24.57 358.09 24.57 349.38 30.97 349.38 43.08 349.38 55.19 357.38 60.59 366.94 60.59 375.54 60.59 383.69 56.32 383.69 45.08 383.69 43.63 383.54 42.13 383.39 40.68L365.44 40.68Z" fill="#FFFFFF"/><path d="M267.88 45.99C272.09 45.09 276.18 41.69 276.18 35.81 276.18 33.19 275.19 30.52 273.37 28.7 271.09 26.42 267.55 25.18 263.38 25.18L248.33 25.18 248.33 59.9 253.72 59.9 253.72 47.06 260.4 47.06C264.54 49.06 269.05 55.16 271.54 59.9L277.49 59.9C275.43 55.57 271.4 49.27 267.87 46ZM263.05 42.05 253.73 42.05 253.73 30.25 263.09 30.25C267.95 30.25 270.73 32.33 270.73 36.07 270.73 39.81 267.72 42.05 263.06 42.05Z" fill="#FFFFFF"/><path d="M0 46.8 0 60.58 105.2 16.13 105.2 2.35 0 46.8Z" fill="#FFFFFF"/><path d="M0 71.38 0 85.16 105.2 40.71 105.2 26.93 0 71.38Z" fill="#FFFFFF"/><path d="M52.6 0 0 22.22 0 36.01 52.6 13.78 52.6 0Z" fill="#FFFFFF"/><path d="M52.6 87.51 105.2 65.29 105.2 51.51 52.6 73.73 52.6 87.51Z" fill="#FFFFFF"/></svg>
+  </div>
   <div class="upload-card" id="drop-zone">
     <div class="upload-icon">📊</div>
     <div class="upload-title">Load Loan Data Tape</div>
@@ -92,25 +151,44 @@ tbody td:first-child{font-weight:600;color:#172e4d;}
   </div>
 </div>
 
+<!-- APP -->
 <div id="main">
   <div id="map-panel">
     <div class="map-header">
-      <h1 id="map-title">Geographic Concentration by UPB</h1>
-      <p class="sub" id="map-sub">Awaiting file…</p>
+      <div class="map-header-left">
+        <h1 id="map-title">Geographic Concentration by UPB</h1>
+        <p class="sub" id="map-sub">Awaiting file…</p>
+      </div>
+      <div id="state-breadcrumb">
+        <button class="bc-back" onclick="resetToNational()" title="Back to national view">←</button>
+        <span class="bc-state" id="bc-state-name"></span>
+        <span style="color:#7d93aa;font-size:10px" id="bc-loan-count"></span>
+      </div>
     </div>
-    <svg id="map-svg" viewBox="0 0 960 520"></svg>
-    <div class="legend-wrap">
+    <svg id="map-svg" viewBox="0 0 960 520">
+      <g id="map-g"></g>
+    </svg>
+    <div class="legend-wrap" id="legend-row">
       <span class="legend-label right">No Loans</span>
       <div class="legend-bar" id="legend-bar"></div>
       <span class="legend-label" id="legend-max">—</span>
     </div>
-    <div class="click-hint">Click any shaded state to view <span>loan-level detail →</span></div>
+    <div class="click-hint" id="map-hint">Click any shaded state to <span>drill into loan locations →</span></div>
+    <div id="marker-legend">
+      <div class="ml-item"><div class="ml-dot" style="background:#2a7d4f;border-color:rgba(42,125,79,0.4)"></div>FICO ≥ 700</div>
+      <div class="ml-item"><div class="ml-dot" style="background:#a07000;border-color:rgba(160,112,0,0.4)"></div>660–699</div>
+      <div class="ml-item"><div class="ml-dot" style="background:#c05000;border-color:rgba(192,80,0,0.4)"></div>620–659</div>
+      <div class="ml-item"><div class="ml-dot" style="background:#b92020;border-color:rgba(185,32,32,0.4)"></div>Below 620</div>
+      <div class="ml-item"><div class="ml-dot" style="background:#7d93aa;border-color:rgba(125,147,170,0.4)"></div>N/A</div>
+    </div>
+    <div id="geocode-bar"><div id="geocode-fill"></div></div>
   </div>
+
   <div id="detail-panel">
     <div class="dp-header">
       <div class="dp-title">
         <span id="dp-state-name">State</span>
-        <button class="dp-close" onclick="closePanel()">✕</button>
+        <button class="dp-close" onclick="resetToNational()">✕</button>
       </div>
       <div class="dp-stats" id="dp-stats"></div>
     </div>
@@ -129,6 +207,7 @@ tbody td:first-child{font-weight:600;color:#172e4d;}
   </div>
 </div>
 
+<!-- TOOLTIPS -->
 <div class="tooltip" id="tooltip">
   <div class="tt-state" id="tt-state"></div>
   <div class="tt-row"><span>% of UPB</span><span class="tt-val" id="tt-pct"></span></div>
@@ -136,44 +215,57 @@ tbody td:first-child{font-weight:600;color:#172e4d;}
   <div class="tt-row"><span># Loans</span><span class="tt-val" id="tt-loans"></span></div>
 </div>
 
+<div id="mtt">
+  <div class="mtt-city" id="mtt-city"></div>
+  <div class="mtt-row"><span># Loans</span><span class="mtt-val" id="mtt-count"></span></div>
+  <div class="mtt-row"><span>Total UPB</span><span class="mtt-val" id="mtt-upb"></span></div>
+  <div class="mtt-row" id="mtt-fico-row"><span>Avg FICO</span><span class="mtt-val" id="mtt-fico"></span></div>
+  <div class="mtt-row" id="mtt-cltv-row"><span>Avg CLTV</span><span class="mtt-val" id="mtt-cltv"></span></div>
+  <div class="mtt-row" id="mtt-rate-row"><span>Avg Rate</span><span class="mtt-val" id="mtt-rate"></span></div>
+  <div class="mtt-loans" id="mtt-loans-list"></div>
+</div>
+
 <script>
+// ══════════════════════════════════════════════════════════════
+// COLUMN DETECTION
+// ══════════════════════════════════════════════════════════════
 const COL_PATTERNS={LoanNum:['loan number','loan num','loan id','loan no','loan #','loannum','loanid','loan_num','loan_id'],Borrower:['borrower name','borrower','obligor','mortgagor'],State:['property state','prop state','state','st'],City:['property city','prop city','city','municipality'],Address:['property address','prop address','address','property addr','street addr'],Zip:['zip','postal'],PropType:['property type','prop type','asset type','proptype'],UPB:['current upb','curr upb','current balance','current bal','upb','unpaid principal','current principal'],LoanAmt:['original balance','original loan','orig balance','orig loan amount','orig loan amt','loan amount','orig amount','original amount'],FICO:['fico score','fico','credit score','borrower fico','original fico','orig fico'],CLTV:['cltv','combined ltv','combined loan to value','original cltv','orig cltv'],LTV:['original ltv','orig ltv','ltv','loan to value'],Rate:['note rate','interest rate','coupon rate','rate','coupon','int rate'],Term:['original term','orig term','loan term','remaining term','term (months)','term'],FHACase:['fha case number','fha case','case number','case no','fha#'],OrigDate:['origination date','orig date','note date','closing date','close date','origdate'],MatDate:['maturity date','mat date','final payment date','due date'],DSCR:['dscr','debt service coverage','debt service ratio'],Occupancy:['occupancy rate','occupancy %','occupancy','occ rate','occ'],LoanStatus:['loan status','status','delinquency status','del status']};
 
-let allLoans=[],stateMap={},stateAggr={},activeState=null,cols={},colorScale;
+// ══════════════════════════════════════════════════════════════
+// GLOBALS
+// ══════════════════════════════════════════════════════════════
+let allLoans=[],stateMap={},stateAggr={},cols={};
+let colorScale,tapeName='Loan Data Tape';
+let activeState=null;
+let topoData=null,pathFn=null,projFn=null;
+let geocodeCache={};
+const SVG_W=960,SVG_H=520;
 
-// ── DYNAMIC TAPE NAME ──────────────────────────────────────────────────────
-// Strips file extension, replaces underscores/hyphens with spaces,
-// and title-cases the result so "NAF_Loan_Data_Tape.xlsx" → "NAF Loan Data Tape"
-function tapeNameFromFilename(filename) {
-  return filename
-    .replace(/\.(xlsx?|csv)$/i, '')          // remove extension
-    .replace(/[_\-]+/g, ' ')                 // underscores/hyphens → spaces
-    .replace(/\s+/g, ' ')                    // collapse whitespace
-    .trim()
-    .replace(/\b\w/g, c => c.toUpperCase()); // Title Case each word
-}
-// ──────────────────────────────────────────────────────────────────────────
-
+// ══════════════════════════════════════════════════════════════
+// UPLOAD
+// ══════════════════════════════════════════════════════════════
 const dropZone=document.getElementById('drop-zone'),fileInput=document.getElementById('file-input');
 dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag-over');});
 dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag-over'));
 dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('drag-over');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
 fileInput.addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);});
 
+function tapeNameFromFilename(f){return f.replace(/\.(xlsx?|csv)$/i,'').replace(/[_\-]+/g,' ').replace(/\s+/g,' ').trim().replace(/\b\w/g,c=>c.toUpperCase());}
+
 function loadFile(file){
-  const tapeName = tapeNameFromFilename(file.name); // ← DYNAMIC: extract from filename
+  tapeName=tapeNameFromFilename(file.name);
   const r=new FileReader();
   r.onload=e=>{
     const wb=XLSX.read(e.target.result,{type:'array',cellDates:true,raw:false});
     const ws=wb.Sheets[wb.SheetNames[0]];
     const rows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false});
     if(!rows.length){alert('No data found.');return;}
-    processData(rows, tapeName);
+    processData(rows);
   };
   r.readAsArrayBuffer(file);
 }
 
-function processData(rows, tapeName){
+function processData(rows){
   const keys=Object.keys(rows[0]);cols={};
   for(const[field,patterns]of Object.entries(COL_PATTERNS)){for(const pat of patterns){const found=keys.find(k=>k.toLowerCase().replace(/[_\-\s]+/g,' ').trim().includes(pat));if(found){cols[field]=found;break;}}}
   allLoans=rows;stateMap={};let totalUPB=0;
@@ -182,93 +274,315 @@ function processData(rows, tapeName){
   for(const[st,loans]of Object.entries(stateMap)){const upb=loans.reduce((s,r)=>s+parseNum(getV(r,'UPB')),0);stateAggr[st]={pct:totalUPB>0?upb/totalUPB*100:0,upb,loans:loans.length};}
   const maxPct=Math.max(...Object.values(stateAggr).map(d=>d.pct));
   document.getElementById('legend-max').textContent=maxPct.toFixed(1)+'%';
-
-  // ← DYNAMIC: update all title/subtitle references from tapeName
-  const totalLoans = rows.length;
-  const numStates = Object.keys(stateMap).length;
-  document.getElementById('page-title').textContent        = tapeName + ' – Geographic Map';
-  document.getElementById('map-title').textContent         = 'Geographic Concentration by UPB';
-  document.getElementById('map-sub').textContent           = `${tapeName} — ${totalLoans.toLocaleString()} Loans — ${fmtCurrency(totalUPB)} Total UPB — ${numStates} States`;
-
-  buildLegend(maxPct);drawMap(maxPct);
+  const totalLoans=rows.length,numStates=Object.keys(stateMap).length;
+  document.getElementById('page-title').textContent=tapeName+' – Geographic Map';
+  document.getElementById('map-title').textContent='Geographic Concentration by UPB';
+  document.getElementById('map-sub').textContent=`${tapeName} — ${totalLoans.toLocaleString()} Loans — ${fmtCurrency(totalUPB)} Total UPB — ${numStates} States`;
+  buildLegend(maxPct);drawNationalMap(maxPct);
   const ov=document.getElementById('upload-overlay');ov.classList.add('hidden');setTimeout(()=>ov.style.display='none',450);
 }
 
+// ══════════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════════
 function getV(row,field){return cols[field]?row[cols[field]]:'';}
 function parseNum(v){if(v===null||v===undefined||v==='')return 0;if(typeof v==='number')return v;return parseFloat(String(v).replace(/[$,%\s]/g,''))||0;}
 function fmtCurrency(n){if(n>=1e9)return'$'+(n/1e9).toFixed(2)+'B';if(n>=1e6)return'$'+(n/1e6).toFixed(1)+'M';if(n>=1e3)return'$'+(n/1e3).toFixed(0)+'K';return'$'+n.toLocaleString();}
 function avg(loans,field){const vals=loans.map(r=>parseNum(getV(r,field))).filter(v=>v>0);return vals.length?vals.reduce((s,v)=>s+v,0)/vals.length:0;}
+
 const abbrToFull={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
 function normalizeState(v){if(!v)return'';v=String(v).trim();if(v.length===2)return abbrToFull[v.toUpperCase()]||v;return v;}
 const fipsToName={"01":"Alabama","02":"Alaska","04":"Arizona","05":"Arkansas","06":"California","08":"Colorado","09":"Connecticut","10":"Delaware","11":"District of Columbia","12":"Florida","13":"Georgia","15":"Hawaii","16":"Idaho","17":"Illinois","18":"Indiana","19":"Iowa","20":"Kansas","21":"Kentucky","22":"Louisiana","23":"Maine","24":"Maryland","25":"Massachusetts","26":"Michigan","27":"Minnesota","28":"Mississippi","29":"Missouri","30":"Montana","31":"Nebraska","32":"Nevada","33":"New Hampshire","34":"New Jersey","35":"New Mexico","36":"New York","37":"North Carolina","38":"North Dakota","39":"Ohio","40":"Oklahoma","41":"Oregon","42":"Pennsylvania","44":"Rhode Island","45":"South Carolina","46":"South Dakota","47":"Tennessee","48":"Texas","49":"Utah","50":"Vermont","51":"Virginia","53":"Washington","54":"West Virginia","55":"Wisconsin","56":"Wyoming"};
 const fipsToAbbr={"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
 const nameToAbbr=Object.fromEntries(Object.entries(fipsToName).map(([f,n])=>[n,fipsToAbbr[f]]));
 
-function makeColorScale(maxPct){return d3.scaleSequential().domain([0,maxPct]).interpolator(t=>`rgb(${Math.round(224-t*(224-23))},${Math.round(229-t*(229-46))},${Math.round(232-t*(232-77))})`)}
+// FICO → CSS color
+function ficoCssColor(f){
+  if(!f||f<=0)return'#7d93aa';
+  if(f>=700)return'#2a7d4f';
+  if(f>=660)return'#a07000';
+  if(f>=620)return'#c05000';
+  return'#b92020';
+}
+
+// ══════════════════════════════════════════════════════════════
+// COLOR SCALE + LEGEND
+// ══════════════════════════════════════════════════════════════
+function makeColorScale(maxPct){return d3.scaleSequential().domain([0,maxPct]).interpolator(t=>`rgb(${Math.round(224-t*(224-23))},${Math.round(229-t*(229-46))},${Math.round(232-t*(232-77))})`);}
 function buildLegend(maxPct){colorScale=makeColorScale(maxPct);const bar=document.getElementById('legend-bar');bar.innerHTML='';for(let i=0;i<=12;i++){const d=document.createElement('div');d.className='swatch';d.style.background=i===0?'#edf0f3':colorScale(i/12*maxPct);bar.appendChild(d);}}
 
-function drawMap(maxPct){
-  const svg=d3.select('#map-svg');svg.selectAll('*').remove();colorScale=makeColorScale(maxPct);
-  const W=960,H=520;
+// ══════════════════════════════════════════════════════════════
+// DRAW NATIONAL MAP
+// ══════════════════════════════════════════════════════════════
+function drawNationalMap(maxPct){
+  const g=d3.select('#map-g');g.selectAll('*').remove();colorScale=makeColorScale(maxPct);
+
+  // Background rect: click whitespace → reset to national
+  g.append('rect').attr('width',SVG_W).attr('height',SVG_H).attr('fill','transparent').style('cursor','default')
+    .on('click',function(){if(activeState)resetToNational();});
+
   d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json').then(us=>{
+    topoData=us;
     const states=topojson.feature(us,us.objects.states);
-    const proj=d3.geoAlbersUsa().fitSize([W-40,H-40],states).translate([W/2,H/2]);
-    const path=d3.geoPath().projection(proj);
-    svg.selectAll('.state-path').data(states.features).enter().append('path')
-      .attr('class','state-path').attr('id',d=>'sp-'+d.id).attr('d',path)
+    projFn=d3.geoAlbersUsa().fitSize([SVG_W-40,SVG_H-40],states).translate([SVG_W/2,SVG_H/2]);
+    pathFn=d3.geoPath().projection(projFn);
+
+    g.selectAll('.state-path').data(states.features).enter().append('path')
+      .attr('class','state-path').attr('id',d=>'sp-'+d.id).attr('d',pathFn)
       .attr('fill',d=>{const n=fipsToName[d.id],data=stateAggr[n];return data?colorScale(data.pct):'#edf0f3';})
       .on('mouseenter',function(ev,d){
+        if(activeState)return;
         const n=fipsToName[d.id],data=stateAggr[n],ab=fipsToAbbr[d.id]||'';
         document.getElementById('tt-state').textContent=n+(ab?' ('+ab+')':'');
         document.getElementById('tt-pct').textContent=data?data.pct.toFixed(1)+'%':'0.0%';
         document.getElementById('tt-upb').textContent=data?fmtCurrency(data.upb):'$0';
         document.getElementById('tt-loans').textContent=data?data.loans:'0';
-        document.getElementById('tooltip').style.opacity='1';
+        document.getElementById('tooltip').classList.add('show');
       })
       .on('mousemove',ev=>{const t=document.getElementById('tooltip');t.style.left=(ev.clientX+18)+'px';t.style.top=(ev.clientY-12)+'px';})
-      .on('mouseleave',()=>document.getElementById('tooltip').style.opacity='0')
-      .on('click',function(ev,d){const n=fipsToName[d.id];if(stateAggr[n])openPanel(n);});
-    svg.append('path').datum(topojson.mesh(us,us.objects.states,(a,b)=>a!==b))
+      .on('mouseleave',()=>document.getElementById('tooltip').classList.remove('show'))
+      .on('click',function(ev,d){
+        ev.stopPropagation();
+        const n=fipsToName[d.id];
+        if(activeState===n||!stateAggr[n]){resetToNational();return;}
+        drillIntoState(n,d);
+      });
+
+    g.append('path').datum(topojson.mesh(us,us.objects.states,(a,b)=>a!==b))
       .attr('fill','none').attr('stroke','#ffffff').attr('stroke-width',1.2)
-      .attr('stroke-linejoin','round').attr('d',path).style('pointer-events','none');
+      .attr('stroke-linejoin','round').attr('d',pathFn).style('pointer-events','none');
+
     states.features.forEach(d=>{
       const n=fipsToName[d.id],data=stateAggr[n];if(!data)return;
-      const c=path.centroid(d);if(isNaN(c[0]))return;
+      const c=pathFn.centroid(d);if(isNaN(c[0]))return;
       let[cx,cy]=c;const ab=nameToAbbr[n]||'';
       const off={NH:[22,-8],MA:[28,2],CT:[18,8],NJ:[18,4],MD:[24,10],DE:[20,4],RI:[22,0],DC:[28,16],VT:[0,-4],WV:[0,4]};
       if(off[ab]){cx+=off[ab][0];cy+=off[ab][1];}
-      svg.append('text').attr('class','state-label'+(data.pct<2.5?' dark-text':'')).attr('x',cx).attr('y',cy).text(data.pct.toFixed(1)+'%');
+      g.append('text').attr('class','state-label'+(data.pct<2.5?' dark-text':'')).attr('x',cx).attr('y',cy).text(data.pct.toFixed(1)+'%');
     });
   });
 }
 
-function openPanel(stateName){
+// ══════════════════════════════════════════════════════════════
+// DRILL INTO STATE
+// ══════════════════════════════════════════════════════════════
+async function drillIntoState(stateName,featureData){
   activeState=stateName;
-  document.getElementById('dp-state-name').textContent=stateName+' ('+(nameToAbbr[stateName]||'')+')';
-  document.getElementById('dp-search').value='';
-  const loans=stateMap[stateName]||[],agg=stateAggr[stateName];
+  document.getElementById('tooltip').classList.remove('show');
+
+  // Breadcrumb
+  const loans=stateMap[stateName]||[];
+  document.getElementById('state-breadcrumb').classList.add('visible');
+  document.getElementById('bc-state-name').textContent=stateName+' ('+(nameToAbbr[stateName]||'')+')';
+  document.getElementById('bc-loan-count').textContent=loans.length+' loans';
+  document.getElementById('map-hint').style.display='none';
+  document.getElementById('legend-row').style.display='none';
+  document.getElementById('marker-legend').classList.add('visible');
+
+  // Detail panel
+  const agg=stateAggr[stateName];
   const totalUPB=loans.reduce((s,r)=>s+parseNum(getV(r,'UPB')),0);
   const aFICO=avg(loans,'FICO'),aCLTV=avg(loans,'CLTV'),aRate=avg(loans,'Rate');
+  document.getElementById('dp-state-name').textContent=stateName+' ('+(nameToAbbr[stateName]||'')+')';
   document.getElementById('dp-stats').innerHTML=[
     {val:loans.length,lbl:'Loans'},{val:fmtCurrency(totalUPB),lbl:'Total UPB'},{val:agg.pct.toFixed(1)+'%',lbl:'% of Portfolio'},
     ...(aFICO>0?[{val:Math.round(aFICO),lbl:'Avg FICO'}]:[]),
     ...(aCLTV>0?[{val:aCLTV.toFixed(1)+'%',lbl:'Avg CLTV'}]:[]),
     ...(aRate>0?[{val:aRate.toFixed(2)+'%',lbl:'Avg Rate'}]:[]),
   ].map(s=>`<div class="dp-stat"><div class="val">${s.val}</div><div class="lbl">${s.lbl}</div></div>`).join('');
+  document.getElementById('dp-search').value='';
   document.getElementById('detail-panel').classList.add('open');
-  d3.selectAll('.state-path').classed('dimmed',true).classed('active',false);
-  d3.selectAll('.state-path').filter(d=>fipsToName[d.id]===stateName).classed('dimmed',false).classed('active',true);
   renderTable();
+
+  // Map: dim other states, highlight active, zoom
+  const g=d3.select('#map-g');
+  g.selectAll('.state-path')
+    .classed('dimmed',d=>fipsToName[d.id]!==stateName)
+    .classed('active',d=>fipsToName[d.id]===stateName);
+  g.selectAll('.state-label').classed('dimmed',true);
+
+  // Zoom transform
+  const bounds=pathFn.bounds(featureData);
+  const[[x0,y0],[x1,y1]]=bounds;
+  const bw=x1-x0,bh=y1-y0;
+  const cx=(x0+x1)/2,cy=(y0+y1)/2;
+  const pad=80;
+  const scale=Math.min((SVG_W-pad*2)/bw,(SVG_H-pad*2)/bh)*0.82;
+  const tx=SVG_W/2-scale*cx,ty=SVG_H/2-scale*cy;
+
+  g.transition().duration(800).ease(d3.easeCubicInOut)
+    .attr('transform',`translate(${tx},${ty}) scale(${scale})`);
+
+  // Place markers after zoom
+  setTimeout(()=>placeMarkers(stateName,scale,tx,ty),850);
 }
 
-function closePanel(){
-  document.getElementById('detail-panel').classList.remove('open');
-  d3.selectAll('.state-path').classed('dimmed',false).classed('active',false);
+// ══════════════════════════════════════════════════════════════
+// PLACE LOAN MARKERS (GEOCODED)
+// ══════════════════════════════════════════════════════════════
+async function placeMarkers(stateName,zoomScale,tx,ty){
+  const loans=stateMap[stateName]||[];
+  const g=d3.select('#map-g');
+  g.selectAll('.marker-group').remove();
+
+  // Group by city
+  const cityGroups={};
+  for(const loan of loans){
+    const city=String(getV(loan,'City')||'').trim();
+    const key=city||'__unknown__';
+    if(!cityGroups[key])cityGroups[key]=[];
+    cityGroups[key].push(loan);
+  }
+
+  const cities=Object.keys(cityGroups).filter(c=>c!=='__unknown__');
+  const total=cities.length;
+  let done=0;
+
+  const bar=document.getElementById('geocode-bar'),fill=document.getElementById('geocode-fill');
+  bar.classList.add('visible');fill.style.width='0%';
+
+  const markerR=Math.max(1.2,5/zoomScale);
+  const jitterR=Math.max(0.5,8/zoomScale);
+
+  for(const city of cities){
+    if(activeState!==stateName){bar.classList.remove('visible');return;} // bail if user navigated away
+    const coords=await geocodeCity(city,stateName);
+    done++;fill.style.width=(done/total*100)+'%';
+    if(!coords||!projFn)continue;
+    const projected=projFn([coords.lng,coords.lat]);
+    if(!projected)continue;
+    const[px,py]=projected;
+    const cityLoans=cityGroups[city];
+    const cityFICO=avg(cityLoans,'FICO');
+    const cityUPB=cityLoans.reduce((s,r)=>s+parseNum(getV(r,'UPB')),0);
+    const cityCLTV=avg(cityLoans,'CLTV');
+    const cityRate=avg(cityLoans,'Rate');
+
+    const markerG=g.append('g').attr('class','marker-group').style('opacity',0);
+
+    for(let i=0;i<cityLoans.length;i++){
+      const loan=cityLoans[i];
+      const angle=(i/cityLoans.length)*2*Math.PI+Math.random()*0.5;
+      const dist=cityLoans.length===1?0:jitterR*(0.4+Math.random()*0.8);
+      const lx=px+Math.cos(angle)*dist,ly=py+Math.sin(angle)*dist;
+      const fico=parseNum(getV(loan,'FICO'));
+      const color=ficoCssColor(fico);
+
+      markerG.append('circle').attr('class','marker-ring')
+        .attr('cx',lx).attr('cy',ly).attr('r',markerR*2.2)
+        .attr('stroke',color).attr('fill','none').style('opacity',0);
+
+      markerG.append('circle').attr('class','loan-marker')
+        .attr('cx',lx).attr('cy',ly).attr('r',markerR)
+        .attr('fill',color).attr('stroke','rgba(255,255,255,0.5)').attr('stroke-width',0.4)
+        .attr('data-loan-index',allLoans.indexOf(loan))
+        .on('mouseenter',function(ev){
+          document.getElementById('mtt-city').textContent=city+', '+(nameToAbbr[stateName]||stateName);
+          document.getElementById('mtt-count').textContent=cityLoans.length+' at this location';
+          document.getElementById('mtt-upb').textContent=fmtCurrency(cityUPB);
+          const ficoRow=document.getElementById('mtt-fico-row');
+          ficoRow.style.display=cityFICO>0?'flex':'none';
+          document.getElementById('mtt-fico').textContent=cityFICO>0?Math.round(cityFICO):'';
+          const cltvRow=document.getElementById('mtt-cltv-row');
+          cltvRow.style.display=cityCLTV>0?'flex':'none';
+          document.getElementById('mtt-cltv').textContent=cityCLTV>0?(cityCLTV>1?cityCLTV:cityCLTV*100).toFixed(1)+'%':'';
+          const rateRow=document.getElementById('mtt-rate-row');
+          rateRow.style.display=cityRate>0?'flex':'none';
+          document.getElementById('mtt-rate').textContent=cityRate>0?cityRate.toFixed(2)+'%':'';
+          // Individual loan lines
+          const top=cityLoans.slice(0,4),rest=cityLoans.length-top.length;
+          document.getElementById('mtt-loans-list').innerHTML=
+            top.map(l=>{
+              const ln=getV(l,'LoanNum')||getV(l,'FHACase')||'—';
+              const u=fmtCurrency(parseNum(getV(l,'UPB')));
+              const f=parseNum(getV(l,'FICO'));
+              const fc=ficoCssColor(f);
+              return`<div class="mtt-loan-line"><span style="color:#fff;font-weight:600">${ln}</span> · ${u}${f>0?` · <span style="color:${fc};font-weight:600">${Math.round(f)}</span>`:''}</div>`;
+            }).join('')+(rest>0?`<div class="mtt-more">+${rest} more loan${rest>1?'s':''}</div>`:'');
+          document.getElementById('mtt').classList.add('show');
+          d3.select(this.parentNode).selectAll('.marker-ring').style('opacity',0.6);
+          d3.select(this).attr('r',markerR*1.6);
+        })
+        .on('mousemove',ev=>{const mtt=document.getElementById('mtt');mtt.style.left=(ev.clientX+16)+'px';mtt.style.top=(ev.clientY-12)+'px';})
+        .on('mouseleave',function(){
+          document.getElementById('mtt').classList.remove('show');
+          d3.select(this.parentNode).selectAll('.marker-ring').style('opacity',0);
+          d3.select(this).attr('r',markerR);
+        })
+        .on('click',function(){highlightTableRow(allLoans.indexOf(loan));});
+    }
+    markerG.transition().duration(300).style('opacity',1);
+    await delay(1100); // rate limit for Nominatim
+  }
+  bar.classList.remove('visible');fill.style.width='0%';
+}
+
+function delay(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function highlightTableRow(idx){
+  document.querySelectorAll('tbody tr').forEach(tr=>tr.classList.remove('pinged'));
+  for(const tr of document.querySelectorAll('tbody tr')){
+    if(parseInt(tr.dataset.loanIdx)===idx){
+      tr.classList.add('pinged');
+      tr.scrollIntoView({behavior:'smooth',block:'center'});
+      break;
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// RESET TO NATIONAL
+// ══════════════════════════════════════════════════════════════
+function resetToNational(){
   activeState=null;
+  document.getElementById('mtt').classList.remove('show');
+  document.getElementById('tooltip').classList.remove('show');
+  const g=d3.select('#map-g');
+
+  // Remove markers (loans disappear)
+  g.selectAll('.marker-group').remove();
+
+  // Restore states
+  g.selectAll('.state-path').classed('dimmed',false).classed('active',false);
+  g.selectAll('.state-label').classed('dimmed',false);
+
+  // Zoom back out
+  g.transition().duration(750).ease(d3.easeCubicInOut).attr('transform',null);
+
+  // UI reset
+  document.getElementById('state-breadcrumb').classList.remove('visible');
+  document.getElementById('map-hint').style.display='';
+  document.getElementById('legend-row').style.display='';
+  document.getElementById('marker-legend').classList.remove('visible');
+  document.getElementById('detail-panel').classList.remove('open');
+  document.getElementById('table-wrap').innerHTML=''; // clear loan table
+  document.getElementById('geocode-bar').classList.remove('visible');
 }
 
+// ══════════════════════════════════════════════════════════════
+// GEOCODING (Nominatim)
+// ══════════════════════════════════════════════════════════════
+async function geocodeCity(city,state){
+  const key=city+'|'+state;
+  if(geocodeCache[key]!==undefined)return geocodeCache[key];
+  try{
+    const q=encodeURIComponent(`${city}, ${state}, USA`);
+    const url=`https://nominatim.openstreetmap.org/search?q=${q}&format=json&limit=1&countrycodes=us`;
+    const res=await fetch(url,{headers:{'Accept-Language':'en','User-Agent':'LoanDataTapeViewer/1.0'}});
+    const data=await res.json();
+    if(data&&data.length){
+      const result={lat:parseFloat(data[0].lat),lng:parseFloat(data[0].lon)};
+      geocodeCache[key]=result;return result;
+    }
+  }catch(e){}
+  geocodeCache[key]=null;return null;
+}
+
+// ══════════════════════════════════════════════════════════════
+// TABLE
+// ══════════════════════════════════════════════════════════════
 function renderTable(){
-  if(!activeState)return;
+  if(!activeState){document.getElementById('table-wrap').innerHTML='';return;}
   const loans=stateMap[activeState]||[];
   const q=document.getElementById('dp-search').value.toLowerCase();
   const sortKey=document.getElementById('sort-col').value;
@@ -300,7 +614,10 @@ function renderTable(){
   ].filter(c=>cols[c.f]);
   if(!filtered.length){document.getElementById('table-wrap').innerHTML='<div class="no-loans">No loans match your search.</div>';return;}
   let html='<table><thead><tr>'+DISPLAY.map(c=>`<th>${c.h}</th>`).join('')+'</tr></thead><tbody>';
-  for(const row of filtered)html+='<tr>'+DISPLAY.map(c=>`<td>${c.fmt(getV(row,c.f))}</td>`).join('')+'</tr>';
+  for(const row of filtered){
+    const idx=allLoans.indexOf(row);
+    html+='<tr data-loan-idx="'+idx+'">'+DISPLAY.map(c=>`<td>${c.fmt(getV(row,c.f))}</td>`).join('')+'</tr>';
+  }
   html+='</tbody></table>';
   document.getElementById('table-wrap').innerHTML=html;
 }
@@ -309,5 +626,4 @@ function ficoCell(v){const n=parseNum(v);if(!n)return'—';let cls='pill-green';
 function cltvCell(v){const n=parseNum(v);if(!n)return'—';const pct=n>1?n:n*100;let cls='pill-ltv-low';if(pct>90)cls='pill-ltv-high';else if(pct>80)cls='pill-ltv-mid';return`<span class="pill ${cls}">${pct.toFixed(1)}%</span>`;}
 </script>
 </body>
-
 </html>
