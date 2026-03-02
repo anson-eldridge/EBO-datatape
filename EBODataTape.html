@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="page-title">Loan Data Tape – Geographic Map</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#f4f6f9;font-family:'DM Sans',sans-serif;color:#1a2a3a;min-height:100vh;}
+#upload-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#0f1f35 0%,#1a3a5c 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity 0.4s;}
+#upload-overlay.hidden{opacity:0;pointer-events:none;}
+.upload-card{background:rgba(255,255,255,0.06);border:2px dashed rgba(255,255,255,0.25);border-radius:20px;padding:56px 72px;text-align:center;cursor:pointer;transition:background 0.2s,border-color 0.2s;max-width:480px;}
+.upload-card:hover,.upload-card.drag-over{background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.55);}
+.upload-icon{font-size:48px;margin-bottom:16px;}
+.upload-title{font-size:22px;font-weight:700;color:#fff;margin-bottom:8px;}
+.upload-sub{font-size:14px;color:rgba(255,255,255,0.55);margin-bottom:24px;}
+.upload-btn{background:#2d6fc4;color:#fff;border:none;padding:12px 32px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:background 0.2s;}
+.upload-btn:hover{background:#3a82e0;}
+#file-input{display:none;}
+#main{display:flex;height:100vh;overflow:hidden;}
+#map-panel{flex:1;display:flex;flex-direction:column;padding:28px 32px 20px;min-width:0;overflow:hidden;}
+.map-header{margin-bottom:14px;}
+.map-header h1{font-size:18px;font-weight:700;color:#172e4d;letter-spacing:0.7px;text-transform:uppercase;}
+.map-header .sub{font-size:11.5px;color:#7d93aa;margin-top:2px;}
+#map-svg{display:block;width:100%;flex:1;min-height:0;}
+.legend-wrap{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;flex-shrink:0;}
+.legend-bar{display:flex;height:11px;border-radius:2px;overflow:hidden;width:260px;border:1px solid #d0d8e0;}
+.legend-bar .swatch{flex:1;}
+.legend-label{font-size:11px;color:#7d93aa;font-weight:500;min-width:48px;}
+.legend-label.right{text-align:right;}
+.click-hint{text-align:center;font-size:11px;color:#a0b0c0;margin-top:6px;letter-spacing:0.3px;flex-shrink:0;}
+.click-hint span{color:#2d6fc4;font-weight:600;}
+.state-path{stroke:#ffffff;stroke-width:1;cursor:pointer;transition:stroke 0.15s,stroke-width 0.15s,opacity 0.15s;}
+.state-path:hover{stroke:#172e4d;stroke-width:2;}
+.state-path.active{stroke:#f0a500;stroke-width:2.5;}
+.state-path.dimmed{opacity:0.4;}
+.state-label{font-family:'DM Sans',sans-serif;font-size:8.5px;font-weight:700;fill:rgba(255,255,255,0.95);pointer-events:none;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:rgba(23,46,77,0.45);stroke-width:2.5px;stroke-linejoin:round;}
+.state-label.dark-text{fill:rgba(23,46,77,0.75);stroke:rgba(255,255,255,0.5);}
+.tooltip{position:fixed;background:rgba(23,46,77,0.97);border:1px solid #2d4c6b;border-radius:8px;padding:10px 14px;font-size:12px;pointer-events:none;opacity:0;transition:opacity 0.1s;z-index:500;box-shadow:0 8px 28px rgba(0,0,0,0.3);color:#e0e5e8;}
+.tt-state{font-weight:700;font-size:13px;color:#fff;margin-bottom:5px;border-bottom:1px solid #3a6090;padding-bottom:4px;}
+.tt-row{display:flex;justify-content:space-between;gap:22px;color:#a4b8cc;line-height:1.7;font-size:11.5px;}
+.tt-val{font-weight:600;color:#e0e8f0;}
+#detail-panel{width:0;overflow:hidden;background:#ffffff;border-left:1px solid #dce3ea;display:flex;flex-direction:column;transition:width 0.35s cubic-bezier(0.4,0,0.2,1);box-shadow:-4px 0 24px rgba(0,0,0,0.08);}
+#detail-panel.open{width:760px;}
+.dp-header{background:linear-gradient(135deg,#172e4d 0%,#1e3d5c 100%);padding:20px 24px 16px;flex-shrink:0;}
+.dp-title{font-size:16px;font-weight:700;color:#fff;display:flex;align-items:center;gap:10px;}
+.dp-close{margin-left:auto;background:rgba(255,255,255,0.12);border:none;color:#fff;width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background 0.15s;}
+.dp-close:hover{background:rgba(255,255,255,0.22);}
+.dp-stats{display:flex;gap:16px;margin-top:14px;flex-wrap:wrap;}
+.dp-stat{background:rgba(255,255,255,0.1);border-radius:6px;padding:8px 14px;text-align:center;min-width:72px;}
+.dp-stat .val{font-size:15px;font-weight:700;color:#fff;}
+.dp-stat .lbl{font-size:10px;color:rgba(255,255,255,0.6);margin-top:1px;text-transform:uppercase;letter-spacing:0.5px;}
+.dp-controls{padding:12px 16px;border-bottom:1px solid #edf0f4;display:flex;gap:10px;align-items:center;flex-shrink:0;background:#f9fafb;}
+.dp-search{flex:1;padding:7px 12px;border:1px solid #d0d8e2;border-radius:6px;font-size:12px;font-family:inherit;background:#fff;color:#1a2a3a;outline:none;}
+.dp-search:focus{border-color:#2d6fc4;}
+.sort-label{font-size:11px;color:#7d93aa;white-space:nowrap;}
+.sort-select{padding:7px 10px;border:1px solid #d0d8e2;border-radius:6px;font-size:12px;font-family:inherit;background:#fff;color:#1a2a3a;cursor:pointer;outline:none;}
+.table-wrap{flex:1;overflow:auto;}
+table{width:100%;border-collapse:collapse;font-size:11.5px;}
+thead th{background:#f0f3f7;color:#5a7090;font-weight:600;padding:9px 10px;text-align:left;border-bottom:2px solid #dce3ea;white-space:nowrap;position:sticky;top:0;z-index:10;}
+tbody tr{border-bottom:1px solid #edf0f4;transition:background 0.1s;}
+tbody tr:hover{background:#f5f8fd;}
+tbody td{padding:7px 10px;color:#2a3d52;vertical-align:middle;}
+tbody td:first-child{font-weight:600;color:#172e4d;}
+.pill{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10.5px;font-weight:600;}
+.pill-green{background:#e6f4ec;color:#2a7d4f;}
+.pill-yellow{background:#fef9e6;color:#a07000;}
+.pill-orange{background:#fff0e6;color:#c05000;}
+.pill-red{background:#fdecea;color:#b92020;}
+.pill-ltv-low{background:#e6f4ec;color:#2a7d4f;}
+.pill-ltv-mid{background:#fef9e6;color:#a07000;}
+.pill-ltv-high{background:#fdecea;color:#b92020;}
+.no-loans{text-align:center;color:#a0b0c0;padding:48px 24px;font-size:13px;}
+.table-wrap::-webkit-scrollbar{width:6px;height:6px;}
+.table-wrap::-webkit-scrollbar-track{background:#f0f3f7;}
+.table-wrap::-webkit-scrollbar-thumb{background:#c0cad6;border-radius:3px;}
+</style>
+</head>
+<body>
+
+<div id="upload-overlay">
+  <div class="upload-card" id="drop-zone">
+    <div class="upload-icon">📊</div>
+    <div class="upload-title">Load Loan Data Tape</div>
+    <div class="upload-sub">Drag & drop any Excel loan tape here, or click to browse.<br>All processing is 100% local — no data leaves your browser.</div>
+    <button class="upload-btn" onclick="document.getElementById('file-input').click()">Choose File (.xlsx / .xls)</button>
+    <input type="file" id="file-input" accept=".xlsx,.xls">
+  </div>
+</div>
+
+<div id="main">
+  <div id="map-panel">
+    <div class="map-header">
+      <h1 id="map-title">Geographic Concentration by UPB</h1>
+      <p class="sub" id="map-sub">Awaiting file…</p>
+    </div>
+    <svg id="map-svg" viewBox="0 0 960 520"></svg>
+    <div class="legend-wrap">
+      <span class="legend-label right">No Loans</span>
+      <div class="legend-bar" id="legend-bar"></div>
+      <span class="legend-label" id="legend-max">—</span>
+    </div>
+    <div class="click-hint">Click any shaded state to view <span>loan-level detail →</span></div>
+  </div>
+  <div id="detail-panel">
+    <div class="dp-header">
+      <div class="dp-title">
+        <span id="dp-state-name">State</span>
+        <button class="dp-close" onclick="closePanel()">✕</button>
+      </div>
+      <div class="dp-stats" id="dp-stats"></div>
+    </div>
+    <div class="dp-controls">
+      <input class="dp-search" id="dp-search" type="text" placeholder="Search loans…" oninput="renderTable()">
+      <span class="sort-label">Sort by:</span>
+      <select class="sort-select" id="sort-col" onchange="renderTable()">
+        <option value="UPB">UPB ↓</option>
+        <option value="FICO">FICO ↓</option>
+        <option value="CLTV">CLTV ↑</option>
+        <option value="Rate">Rate ↓</option>
+        <option value="LoanAmt">Orig Balance ↓</option>
+      </select>
+    </div>
+    <div class="table-wrap" id="table-wrap"></div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tt-state" id="tt-state"></div>
+  <div class="tt-row"><span>% of UPB</span><span class="tt-val" id="tt-pct"></span></div>
+  <div class="tt-row"><span>Total UPB</span><span class="tt-val" id="tt-upb"></span></div>
+  <div class="tt-row"><span># Loans</span><span class="tt-val" id="tt-loans"></span></div>
+</div>
+
+<script>
+const COL_PATTERNS={LoanNum:['loan number','loan num','loan id','loan no','loan #','loannum','loanid','loan_num','loan_id'],Borrower:['borrower name','borrower','obligor','mortgagor'],State:['property state','prop state','state','st'],City:['property city','prop city','city','municipality'],Address:['property address','prop address','address','property addr','street addr'],Zip:['zip','postal'],PropType:['property type','prop type','asset type','proptype'],UPB:['current upb','curr upb','current balance','current bal','upb','unpaid principal','current principal'],LoanAmt:['original balance','original loan','orig balance','orig loan amount','orig loan amt','loan amount','orig amount','original amount'],FICO:['fico score','fico','credit score','borrower fico','original fico','orig fico'],CLTV:['cltv','combined ltv','combined loan to value','original cltv','orig cltv'],LTV:['original ltv','orig ltv','ltv','loan to value'],Rate:['note rate','interest rate','coupon rate','rate','coupon','int rate'],Term:['original term','orig term','loan term','remaining term','term (months)','term'],FHACase:['fha case number','fha case','case number','case no','fha#'],OrigDate:['origination date','orig date','note date','closing date','close date','origdate'],MatDate:['maturity date','mat date','final payment date','due date'],DSCR:['dscr','debt service coverage','debt service ratio'],Occupancy:['occupancy rate','occupancy %','occupancy','occ rate','occ'],LoanStatus:['loan status','status','delinquency status','del status']};
+
+let allLoans=[],stateMap={},stateAggr={},activeState=null,cols={},colorScale;
+
+// ── DYNAMIC TAPE NAME ──────────────────────────────────────────────────────
+// Strips file extension, replaces underscores/hyphens with spaces,
+// and title-cases the result so "NAF_Loan_Data_Tape.xlsx" → "NAF Loan Data Tape"
+function tapeNameFromFilename(filename) {
+  return filename
+    .replace(/\.(xlsx?|csv)$/i, '')          // remove extension
+    .replace(/[_\-]+/g, ' ')                 // underscores/hyphens → spaces
+    .replace(/\s+/g, ' ')                    // collapse whitespace
+    .trim()
+    .replace(/\b\w/g, c => c.toUpperCase()); // Title Case each word
+}
+// ──────────────────────────────────────────────────────────────────────────
+
+const dropZone=document.getElementById('drop-zone'),fileInput=document.getElementById('file-input');
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag-over');});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('drag-over');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
+fileInput.addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);});
+
+function loadFile(file){
+  const tapeName = tapeNameFromFilename(file.name); // ← DYNAMIC: extract from filename
+  const r=new FileReader();
+  r.onload=e=>{
+    const wb=XLSX.read(e.target.result,{type:'array',cellDates:true,raw:false});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false});
+    if(!rows.length){alert('No data found.');return;}
+    processData(rows, tapeName);
+  };
+  r.readAsArrayBuffer(file);
+}
+
+function processData(rows, tapeName){
+  const keys=Object.keys(rows[0]);cols={};
+  for(const[field,patterns]of Object.entries(COL_PATTERNS)){for(const pat of patterns){const found=keys.find(k=>k.toLowerCase().replace(/[_\-\s]+/g,' ').trim().includes(pat));if(found){cols[field]=found;break;}}}
+  allLoans=rows;stateMap={};let totalUPB=0;
+  for(const row of rows){const st=normalizeState(getV(row,'State'));if(!st)continue;if(!stateMap[st])stateMap[st]=[];stateMap[st].push(row);totalUPB+=parseNum(getV(row,'UPB'));}
+  stateAggr={};
+  for(const[st,loans]of Object.entries(stateMap)){const upb=loans.reduce((s,r)=>s+parseNum(getV(r,'UPB')),0);stateAggr[st]={pct:totalUPB>0?upb/totalUPB*100:0,upb,loans:loans.length};}
+  const maxPct=Math.max(...Object.values(stateAggr).map(d=>d.pct));
+  document.getElementById('legend-max').textContent=maxPct.toFixed(1)+'%';
+
+  // ← DYNAMIC: update all title/subtitle references from tapeName
+  const totalLoans = rows.length;
+  const numStates = Object.keys(stateMap).length;
+  document.getElementById('page-title').textContent        = tapeName + ' – Geographic Map';
+  document.getElementById('map-title').textContent         = 'Geographic Concentration by UPB';
+  document.getElementById('map-sub').textContent           = `${tapeName} — ${totalLoans.toLocaleString()} Loans — ${fmtCurrency(totalUPB)} Total UPB — ${numStates} States`;
+
+  buildLegend(maxPct);drawMap(maxPct);
+  const ov=document.getElementById('upload-overlay');ov.classList.add('hidden');setTimeout(()=>ov.style.display='none',450);
+}
+
+function getV(row,field){return cols[field]?row[cols[field]]:'';}
+function parseNum(v){if(v===null||v===undefined||v==='')return 0;if(typeof v==='number')return v;return parseFloat(String(v).replace(/[$,%\s]/g,''))||0;}
+function fmtCurrency(n){if(n>=1e9)return'$'+(n/1e9).toFixed(2)+'B';if(n>=1e6)return'$'+(n/1e6).toFixed(1)+'M';if(n>=1e3)return'$'+(n/1e3).toFixed(0)+'K';return'$'+n.toLocaleString();}
+function avg(loans,field){const vals=loans.map(r=>parseNum(getV(r,field))).filter(v=>v>0);return vals.length?vals.reduce((s,v)=>s+v,0)/vals.length:0;}
+const abbrToFull={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+function normalizeState(v){if(!v)return'';v=String(v).trim();if(v.length===2)return abbrToFull[v.toUpperCase()]||v;return v;}
+const fipsToName={"01":"Alabama","02":"Alaska","04":"Arizona","05":"Arkansas","06":"California","08":"Colorado","09":"Connecticut","10":"Delaware","11":"District of Columbia","12":"Florida","13":"Georgia","15":"Hawaii","16":"Idaho","17":"Illinois","18":"Indiana","19":"Iowa","20":"Kansas","21":"Kentucky","22":"Louisiana","23":"Maine","24":"Maryland","25":"Massachusetts","26":"Michigan","27":"Minnesota","28":"Mississippi","29":"Missouri","30":"Montana","31":"Nebraska","32":"Nevada","33":"New Hampshire","34":"New Jersey","35":"New Mexico","36":"New York","37":"North Carolina","38":"North Dakota","39":"Ohio","40":"Oklahoma","41":"Oregon","42":"Pennsylvania","44":"Rhode Island","45":"South Carolina","46":"South Dakota","47":"Tennessee","48":"Texas","49":"Utah","50":"Vermont","51":"Virginia","53":"Washington","54":"West Virginia","55":"Wisconsin","56":"Wyoming"};
+const fipsToAbbr={"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
+const nameToAbbr=Object.fromEntries(Object.entries(fipsToName).map(([f,n])=>[n,fipsToAbbr[f]]));
+
+function makeColorScale(maxPct){return d3.scaleSequential().domain([0,maxPct]).interpolator(t=>`rgb(${Math.round(224-t*(224-23))},${Math.round(229-t*(229-46))},${Math.round(232-t*(232-77))})`)}
+function buildLegend(maxPct){colorScale=makeColorScale(maxPct);const bar=document.getElementById('legend-bar');bar.innerHTML='';for(let i=0;i<=12;i++){const d=document.createElement('div');d.className='swatch';d.style.background=i===0?'#edf0f3':colorScale(i/12*maxPct);bar.appendChild(d);}}
+
+function drawMap(maxPct){
+  const svg=d3.select('#map-svg');svg.selectAll('*').remove();colorScale=makeColorScale(maxPct);
+  const W=960,H=520;
+  d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json').then(us=>{
+    const states=topojson.feature(us,us.objects.states);
+    const proj=d3.geoAlbersUsa().fitSize([W-40,H-40],states).translate([W/2,H/2]);
+    const path=d3.geoPath().projection(proj);
+    svg.selectAll('.state-path').data(states.features).enter().append('path')
+      .attr('class','state-path').attr('id',d=>'sp-'+d.id).attr('d',path)
+      .attr('fill',d=>{const n=fipsToName[d.id],data=stateAggr[n];return data?colorScale(data.pct):'#edf0f3';})
+      .on('mouseenter',function(ev,d){
+        const n=fipsToName[d.id],data=stateAggr[n],ab=fipsToAbbr[d.id]||'';
+        document.getElementById('tt-state').textContent=n+(ab?' ('+ab+')':'');
+        document.getElementById('tt-pct').textContent=data?data.pct.toFixed(1)+'%':'0.0%';
+        document.getElementById('tt-upb').textContent=data?fmtCurrency(data.upb):'$0';
+        document.getElementById('tt-loans').textContent=data?data.loans:'0';
+        document.getElementById('tooltip').style.opacity='1';
+      })
+      .on('mousemove',ev=>{const t=document.getElementById('tooltip');t.style.left=(ev.clientX+18)+'px';t.style.top=(ev.clientY-12)+'px';})
+      .on('mouseleave',()=>document.getElementById('tooltip').style.opacity='0')
+      .on('click',function(ev,d){const n=fipsToName[d.id];if(stateAggr[n])openPanel(n);});
+    svg.append('path').datum(topojson.mesh(us,us.objects.states,(a,b)=>a!==b))
+      .attr('fill','none').attr('stroke','#ffffff').attr('stroke-width',1.2)
+      .attr('stroke-linejoin','round').attr('d',path).style('pointer-events','none');
+    states.features.forEach(d=>{
+      const n=fipsToName[d.id],data=stateAggr[n];if(!data)return;
+      const c=path.centroid(d);if(isNaN(c[0]))return;
+      let[cx,cy]=c;const ab=nameToAbbr[n]||'';
+      const off={NH:[22,-8],MA:[28,2],CT:[18,8],NJ:[18,4],MD:[24,10],DE:[20,4],RI:[22,0],DC:[28,16],VT:[0,-4],WV:[0,4]};
+      if(off[ab]){cx+=off[ab][0];cy+=off[ab][1];}
+      svg.append('text').attr('class','state-label'+(data.pct<2.5?' dark-text':'')).attr('x',cx).attr('y',cy).text(data.pct.toFixed(1)+'%');
+    });
+  });
+}
+
+function openPanel(stateName){
+  activeState=stateName;
+  document.getElementById('dp-state-name').textContent=stateName+' ('+(nameToAbbr[stateName]||'')+')';
+  document.getElementById('dp-search').value='';
+  const loans=stateMap[stateName]||[],agg=stateAggr[stateName];
+  const totalUPB=loans.reduce((s,r)=>s+parseNum(getV(r,'UPB')),0);
+  const aFICO=avg(loans,'FICO'),aCLTV=avg(loans,'CLTV'),aRate=avg(loans,'Rate');
+  document.getElementById('dp-stats').innerHTML=[
+    {val:loans.length,lbl:'Loans'},{val:fmtCurrency(totalUPB),lbl:'Total UPB'},{val:agg.pct.toFixed(1)+'%',lbl:'% of Portfolio'},
+    ...(aFICO>0?[{val:Math.round(aFICO),lbl:'Avg FICO'}]:[]),
+    ...(aCLTV>0?[{val:aCLTV.toFixed(1)+'%',lbl:'Avg CLTV'}]:[]),
+    ...(aRate>0?[{val:aRate.toFixed(2)+'%',lbl:'Avg Rate'}]:[]),
+  ].map(s=>`<div class="dp-stat"><div class="val">${s.val}</div><div class="lbl">${s.lbl}</div></div>`).join('');
+  document.getElementById('detail-panel').classList.add('open');
+  d3.selectAll('.state-path').classed('dimmed',true).classed('active',false);
+  d3.selectAll('.state-path').filter(d=>fipsToName[d.id]===stateName).classed('dimmed',false).classed('active',true);
+  renderTable();
+}
+
+function closePanel(){
+  document.getElementById('detail-panel').classList.remove('open');
+  d3.selectAll('.state-path').classed('dimmed',false).classed('active',false);
+  activeState=null;
+}
+
+function renderTable(){
+  if(!activeState)return;
+  const loans=stateMap[activeState]||[];
+  const q=document.getElementById('dp-search').value.toLowerCase();
+  const sortKey=document.getElementById('sort-col').value;
+  let filtered=q?loans.filter(r=>Object.values(r).some(v=>String(v).toLowerCase().includes(q))):loans;
+  filtered=[...filtered].sort((a,b)=>{
+    const diff=parseNum(getV(b,sortKey))-parseNum(getV(a,sortKey));
+    return sortKey==='CLTV'?-diff:diff;
+  });
+  const DISPLAY=[
+    {f:'LoanNum',h:'Loan #',fmt:v=>v||'—'},
+    {f:'FHACase',h:'FHA Case #',fmt:v=>v||'—'},
+    {f:'Address',h:'Address',fmt:v=>v||'—'},
+    {f:'City',h:'City',fmt:v=>v||'—'},
+    {f:'Zip',h:'Zip',fmt:v=>v||'—'},
+    {f:'PropType',h:'Prop Type',fmt:v=>v||'—'},
+    {f:'LoanStatus',h:'Status',fmt:v=>v||'—'},
+    {f:'UPB',h:'Current UPB',fmt:v=>fmtCurrency(parseNum(v))},
+    {f:'LoanAmt',h:'Orig Balance',fmt:v=>v?fmtCurrency(parseNum(v)):'—'},
+    {f:'FICO',h:'FICO',fmt:ficoCell},
+    {f:'CLTV',h:'CLTV',fmt:cltvCell},
+    {f:'LTV',h:'Orig LTV',fmt:v=>{const n=parseNum(v);return n?cltvCell(v):'—';}},
+    {f:'Rate',h:'Rate',fmt:v=>{const n=parseNum(v);return n?n.toFixed(2)+'%':'—';}},
+    {f:'Term',h:'Term',fmt:v=>{const n=parseNum(v);return n?n.toFixed(0)+' mo':'—';}},
+    {f:'DSCR',h:'DSCR',fmt:v=>{const n=parseNum(v);return n?n.toFixed(2)+'x':'—';}},
+    {f:'Occupancy',h:'Occupancy',fmt:v=>{const n=parseNum(v);return n?(n>1?n.toFixed(1):(n*100).toFixed(1))+'%':'—';}},
+    {f:'OrigDate',h:'Orig Date',fmt:v=>v||'—'},
+    {f:'MatDate',h:'Maturity',fmt:v=>v||'—'},
+    {f:'Borrower',h:'Borrower',fmt:v=>v||'—'},
+  ].filter(c=>cols[c.f]);
+  if(!filtered.length){document.getElementById('table-wrap').innerHTML='<div class="no-loans">No loans match your search.</div>';return;}
+  let html='<table><thead><tr>'+DISPLAY.map(c=>`<th>${c.h}</th>`).join('')+'</tr></thead><tbody>';
+  for(const row of filtered)html+='<tr>'+DISPLAY.map(c=>`<td>${c.fmt(getV(row,c.f))}</td>`).join('')+'</tr>';
+  html+='</tbody></table>';
+  document.getElementById('table-wrap').innerHTML=html;
+}
+
+function ficoCell(v){const n=parseNum(v);if(!n)return'—';let cls='pill-green';if(n<620)cls='pill-red';else if(n<660)cls='pill-orange';else if(n<700)cls='pill-yellow';return`<span class="pill ${cls}">${Math.round(n)}</span>`;}
+function cltvCell(v){const n=parseNum(v);if(!n)return'—';const pct=n>1?n:n*100;let cls='pill-ltv-low';if(pct>90)cls='pill-ltv-high';else if(pct>80)cls='pill-ltv-mid';return`<span class="pill ${cls}">${pct.toFixed(1)}%</span>`;}
+</script>
+</body>
+</html>
